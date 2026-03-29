@@ -1,0 +1,20 @@
+{
+  "name": "claude-token-refresher",
+  "version": "0.1.0",
+  "description": "Automated OAuth token refresh and re-authentication for Claude Code",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "claude-token-refresher": "src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "refresh": "node src/cli.js refresh",
+    "reauth": "node src/cli.js reauth"
+  },
+  "dependencies": {
+    "imapflow": "^1.0.0",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
+  }
+}
