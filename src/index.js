@@ -1,5 +1,6 @@
 export { refreshAccessToken } from "./refresh.js";
 export { reauthenticate } from "./reauth.js";
+export { saveCredentials, readCredentials, readRefreshToken } from "./credentials.js";
 export { OAUTH } from "./config.js";
 
 /**

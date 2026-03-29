@@ -3,8 +3,11 @@
 import { refreshAccessToken } from "./refresh.js";
 import { reauthenticate } from "./reauth.js";
 import { autoRefresh } from "./index.js";
+import { saveCredentials, readRefreshToken } from "./credentials.js";
 
-const command = process.argv[2] || "auto";
+const args = process.argv.slice(2);
+const command = args.find((a) => !a.startsWith("--")) || "auto";
+const shouldSave = args.includes("--save");
 
 function env(key, required = true) {
   const val = process.env[key];
@@ -24,7 +27,14 @@ async function main() {
 
   switch (command) {
     case "refresh": {
-      const refreshToken = env("CLAUDE_REFRESH_TOKEN");
+      const refreshToken =
+        process.env.CLAUDE_REFRESH_TOKEN || (await readRefreshToken());
+      if (!refreshToken) {
+        console.error(
+          "No refresh token found. Set CLAUDE_REFRESH_TOKEN or run 'reauth' first.",
+        );
+        process.exit(1);
+      }
       tokens = await refreshAccessToken(refreshToken);
       break;
     }
@@ -41,8 +51,10 @@ async function main() {
     }
 
     case "auto": {
+      const refreshToken =
+        process.env.CLAUDE_REFRESH_TOKEN || (await readRefreshToken());
       tokens = await autoRefresh({
-        refreshToken: process.env.CLAUDE_REFRESH_TOKEN || undefined,
+        refreshToken: refreshToken || undefined,
         email: env("ANTHROPIC_EMAIL"),
         gmailUser: env("GMAIL_USER"),
         gmailAppPassword: env("GMAIL_APP_PASSWORD"),
@@ -54,8 +66,15 @@ async function main() {
 
     default:
       console.error(`Unknown command: ${command}`);
-      console.error("Usage: claude-token-refresher [refresh|reauth|auto]");
+      console.error(
+        "Usage: claude-token-refresher [refresh|reauth|auto] [--save]",
+      );
       process.exit(1);
+  }
+
+  if (shouldSave) {
+    await saveCredentials(tokens);
+    log("Credentials saved to ~/.claude/.credentials.json");
   }
 
   // Output tokens as JSON on stdout (logs go to stderr)

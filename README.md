@@ -46,7 +46,7 @@ All commands output token JSON to **stdout** and logs to **stderr**, so you can 
 # Try refresh first, fall back to full re-auth if needed
 node src/cli.js auto
 
-# Refresh only (requires CLAUDE_REFRESH_TOKEN env var)
+# Refresh only (uses CLAUDE_REFRESH_TOKEN env var or ~/.claude/.credentials.json)
 node src/cli.js refresh
 
 # Full re-auth only (launches headless browser, reads email)
@@ -54,6 +54,18 @@ node src/cli.js reauth
 
 # Run with visible browser (for debugging)
 HEADLESS=false node src/cli.js reauth
+```
+
+### `--save` flag
+
+Add `--save` to any command to write the tokens to `~/.claude/.credentials.json` — the file Claude Code reads on Linux. This is the easiest way to keep Claude Code authenticated on a server.
+
+```bash
+# Refresh and update Claude Code's credentials file
+node src/cli.js auto --save
+
+# Full re-auth and save
+node src/cli.js reauth --save
 ```
 
 ### Capture tokens in a script
@@ -112,6 +124,21 @@ const tokens = await reauthenticate({
   headless: true,                       // default; set false for debugging
   log: console.error,
 });
+```
+
+### Save/read credentials
+
+```js
+import { saveCredentials, readCredentials, readRefreshToken } from "claude-token-refresher";
+
+// Write tokens to ~/.claude/.credentials.json
+await saveCredentials(tokens);
+
+// Read the full credentials object
+const creds = await readCredentials();
+
+// Read just the refresh token (for passing to refreshAccessToken)
+const refreshToken = await readRefreshToken();
 ```
 
 ### Long-running app pattern
@@ -173,10 +200,10 @@ A simple POST to `https://platform.claude.com/v1/oauth/token` with the refresh t
 
 ## Cron example
 
-Refresh tokens every 4 hours:
+Refresh tokens every 4 hours and update Claude Code's credentials:
 
 ```
-0 */4 * * * cd /path/to/claude-token-refresher && source .env && export ANTHROPIC_EMAIL GMAIL_USER GMAIL_APP_PASSWORD CLAUDE_REFRESH_TOKEN && node src/cli.js auto 2>>/var/log/claude-refresh.log | jq -r '.refreshToken' > /tmp/claude-refresh-token.txt && export CLAUDE_REFRESH_TOKEN=$(cat /tmp/claude-refresh-token.txt)
+0 */4 * * * cd /path/to/claude-token-refresher && source .env && export ANTHROPIC_EMAIL GMAIL_USER GMAIL_APP_PASSWORD && node src/cli.js auto --save 2>>/var/log/claude-refresh.log
 ```
 
 ## Docker swarm usage
